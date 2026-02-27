@@ -1,0 +1,55 @@
+
+> ✅ **说明**：  
+> - 所有路径、函数名、示例名均与您仓库结构一致；  
+> - `DOI/10.5281/zenodo.1234567` 是占位符——上传后替换为 Zenodo 实际分配的 DOI；  
+> - 包含清晰的“快速启动”表格，评审人/用户 30 秒即可验证功能；  
+> - 明确区分 *理论来源*（论文）和 *代码实体*（Zenodo DOI），符合学术引用规范。
+
+---
+
+### ✅ 2. `src/fitting-series.g`（核心算法骨架 + 完整注释）
+
+```gap
+# fitting-series.g
+# Computes the Fitting series and nilpotent length of a finite solvable group.
+# Implements Algorithm in Section 3 of Li (2026), based on intersections of Sylow subgroups.
+# Copyright (C) 2025 Yuantian Li. License: GPL v3+
+# 
+# Functions:
+#   FitSeries(G)     -> list [Fit_0(G), Fit_1(G), ..., Fit_ℓ(G)]
+#   NilpotentLength(G) -> integer ℓ(G)
+#   IsSolvableAndNontrivial(G) -> boolean (with error if not)
+
+InstallGlobalFunction(FitSeries, function(G)
+  if not IsSolvableAndNontrivial(G) then
+    Error("FitSeries: argument must be a nontrivial finite solvable group\n");
+  fi;
+  local F, i, Q, fitQ;
+  F := [ TrivialSubgroup(G) ];  # Fit_0 = 1
+  i := 0;
+  while not IsSubset(F[i+1], G) do
+    Q := G / F[i+1];
+    fitQ := FittingSubgroup(Q);
+    # Lift fitQ back to G
+    F[i+2] := PreImage( NaturalHomomorphismByNormalSubgroup( G, F[i+1] ), fitQ );
+    i := i + 1;
+  od;
+  return F;
+end);
+
+InstallGlobalFunction(NilpotentLength, function(G)
+  return Length(FitSeries(G)) - 1;
+end);
+
+# Helper: robust solvability check + nontriviality
+InstallGlobalFunction(IsSolvableAndNontrivial, function(G)
+  if not IsGroup(G) then
+    return false;
+  elif not IsFinite(G) then
+    Error("IsSolvableAndNontrivial: group must be finite\n");
+  elif Size(G) = 1 then
+    return false;
+  else
+    return IsSolvable(G);
+  fi;
+end);
